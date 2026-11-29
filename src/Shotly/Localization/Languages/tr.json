@@ -98,6 +98,8 @@
   "CustomColorOpen": "Özel renk: paleti aç",
   "CustomColorAgain": "Özel renk (başka bir renk seçmek için yeniden tıklayın)",
   "Color": "Renk",
+  "Eyedropper": "Damlalık: ekrandan renk al",
+  "EyedropperActive": "Damlalık: rengi almak ve HEX olarak kopyalamak için ekrana tıklayın (Esc — iptal)",
 
   "ToastClose": "Kapat",
   "HotkeyBoxTip": "Yeni bir tuş birleşimine basın. Geri tuşu temizler.",

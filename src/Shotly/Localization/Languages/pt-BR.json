@@ -98,6 +98,8 @@
   "CustomColorOpen": "Cor personalizada: abrir a paleta",
   "CustomColorAgain": "Cor personalizada (clique de novo para escolher outra)",
   "Color": "Cor",
+  "Eyedropper": "Conta-gotas: pegar uma cor da tela",
+  "EyedropperActive": "Conta-gotas: clique na tela para pegar uma cor e copiar o HEX (Esc para cancelar)",
 
   "ToastClose": "Fechar",
   "HotkeyBoxTip": "Pressione uma nova combinação de teclas. Backspace limpa.",

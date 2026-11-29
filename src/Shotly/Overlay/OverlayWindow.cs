@@ -58,6 +58,7 @@ public sealed class OverlayWindow : Window
         _bar.CommandInvoked += OnBarCommand;
         _bar.ToolChosen += tool => _session.Edit(ed => { ed.FinishText(); ed.Tool = tool; });
         _bar.ColorChosen += color => _session.Edit(ed => ed.SetColor(color));
+        _bar.EyedropperToggled += () => _session.ToggleColorPick();
         _bar.OutlineToggled += () => _session.Edit(ed => ed.TextOutline = !ed.TextOutline);
         _bar.LayoutChanged += UpdateActionBar;
         _bar.ThicknessChanged += position =>
@@ -206,6 +207,14 @@ public sealed class OverlayWindow : Window
         bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0 && (Keyboard.Modifiers & ModifierKeys.Alt) == 0;
         bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
 
+        // Пипетка: Esc выключает её, не закрывая снимок.
+        if (e.Key == Key.Escape && _session.IsPickingColor)
+        {
+            _session.CancelColorPick();
+            e.Handled = true;
+            return;
+        }
+
         if (_session.State == SelectionState.Editing && _session.Editor is { } editor)
         {
             e.Handled = HandleEditorKey(editor, e.Key, ctrl, shift);
@@ -321,6 +330,14 @@ public sealed class OverlayWindow : Window
     /// </summary>
     private void UpdatePointer()
     {
+        if (_session.IsPickingColor)
+        {
+            if (Cursor != Cursors.Cross)
+                Cursor = Cursors.Cross;
+            _brushRing.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         var editor = _session.State == SelectionState.Editing ? _session.Editor : null;
         var (cx, cy) = _session.Cursor;
         var point = new Point(cx, cy);
@@ -402,7 +419,7 @@ public sealed class OverlayWindow : Window
             return;
         }
 
-        _bar.Update(_session.Editor);
+        _bar.Update(_session.Editor, _session.IsPickingColor);
         _bar.Visibility = Visibility.Visible;
         // Полный проход раскладки, а не Measure панели: после перестройки ряда кнопок
         // Measure мог вернуть старый размер (например, узкой панели «Правка · Копировать»),

@@ -98,6 +98,8 @@
   "CustomColorOpen": "Custom color: open the palette",
   "CustomColorAgain": "Custom color (click again to pick another one)",
   "Color": "Color",
+  "Eyedropper": "Eyedropper: pick a color from the screen",
+  "EyedropperActive": "Eyedropper: click the screen to pick a color and copy HEX (Esc to cancel)",
 
   "ToastClose": "Close",
   "HotkeyBoxTip": "Press a new key combination. Backspace clears it.",

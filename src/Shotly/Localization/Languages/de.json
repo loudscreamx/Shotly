@@ -98,6 +98,8 @@
   "CustomColorOpen": "Eigene Farbe: Palette öffnen",
   "CustomColorAgain": "Eigene Farbe (erneut klicken, um eine andere zu wählen)",
   "Color": "Farbe",
+  "Eyedropper": "Pipette: eine Farbe vom Bildschirm aufnehmen",
+  "EyedropperActive": "Pipette: auf den Bildschirm klicken, um eine Farbe aufzunehmen und HEX zu kopieren (Esc zum Abbrechen)",
 
   "ToastClose": "Schließen",
   "HotkeyBoxTip": "Drücken Sie eine neue Tastenkombination. Rücktaste löscht sie.",

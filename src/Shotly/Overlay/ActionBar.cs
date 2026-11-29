@@ -69,6 +69,9 @@ public sealed class ActionBar : Border
     /// <summary>Нажата кнопка «Обводка» у текста.</summary>
     public event Action? OutlineToggled;
 
+    /// <summary>Нажата кнопка пипетки.</summary>
+    public event Action? EyedropperToggled;
+
     /// <summary>Панель изменила размер (раскрылась палитра) — её нужно заново поставить у выделения.</summary>
     public event Action? LayoutChanged;
 
@@ -156,7 +159,7 @@ public sealed class ActionBar : Border
     }
 
     /// <summary>Перестраивает панель, только если что-то видимое изменилось (не на каждое движение мыши).</summary>
-    public void Update(EditorState? editor)
+    public void Update(EditorState? editor, bool picking = false)
     {
         if (editor is not null)
             SyncSize(editor);
@@ -166,7 +169,7 @@ public sealed class ActionBar : Border
 
         var signature = editor is null
             ? "select"
-            : $"edit|{editor.Tool}|{editor.Color}|{editor.CanUndo}|{editor.CanRedo}|{editor.HasSize}|{editor.TextOutline}|{EditorState.CustomColor}|{PickerOpen}";
+            : $"edit|{editor.Tool}|{editor.Color}|{editor.CanUndo}|{editor.CanRedo}|{editor.HasSize}|{editor.TextOutline}|{EditorState.CustomColor}|{PickerOpen}|{picking}";
         if (signature == _signature)
             return;
         _signature = signature;
@@ -201,6 +204,7 @@ public sealed class ActionBar : Border
             foreach (var color in EditorState.Palette)
                 panel.Children.Add(Swatch(color, color == editor.Color));
             panel.Children.Add(CustomSwatch(editor));
+            panel.Children.Add(Eyedropper(picking));
             panel.Children.Add(Divider());
             panel.Children.Add(Button(Glyph.Undo, null, L.Undo, BarCommand.Undo, editor.CanUndo));
             panel.Children.Add(Button(Glyph.Redo, null, L.Redo, BarCommand.Redo, editor.CanRedo));
@@ -326,6 +330,22 @@ public sealed class ActionBar : Border
             else
                 SetPickerOpen(!PickerOpen);
         });
+        item.Padding = new Thickness(3, 5, 3, 5);
+        return item;
+    }
+
+    /// <summary>
+    /// Кнопка пипетки рядом с цветами. Пока режим включён, кнопка подсвечена, как активный инструмент.
+    /// </summary>
+    private UIElement Eyedropper(bool picking)
+    {
+        var item = Clickable(Icons.Element(Glyph.Eyedropper, picking ? ActiveForegroundBrush : ForegroundBrush),
+            picking ? L.EyedropperActive : L.Eyedropper,
+            picking, enabled: true, () =>
+            {
+                SetPickerOpen(false);
+                EyedropperToggled?.Invoke();
+            });
         item.Padding = new Thickness(3, 5, 3, 5);
         return item;
     }

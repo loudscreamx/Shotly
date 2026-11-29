@@ -281,6 +281,12 @@ public static class L
     /// <summary>Color</summary>
     public static string Color => Loc.Get();
 
+    /// <summary>Eyedropper: pick a color from the screen</summary>
+    public static string Eyedropper => Loc.Get();
+
+    /// <summary>Eyedropper: click the screen to pick a color and copy HEX (Esc to cancel)</summary>
+    public static string EyedropperActive => Loc.Get();
+
     /// <summary>Close</summary>
     public static string ToastClose => Loc.Get();
 
