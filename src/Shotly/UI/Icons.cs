@@ -58,8 +58,10 @@ public static class Icons
         },
         [Glyph.Eyedropper] = new[]
         {
-            new Part(Circle(11.6, 4.4, 2.2), Filled: true),
-            new Part("M9.0,5.6 L10.4,7.0 L6.0,11.4 L2.6,13.4 L4.6,10.0 Z", Filled: true),
+            // Контур Lucide (ISC), размер 16×16 задан в ShapeTransforms.
+            new Part("m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12", Thickness: 1.7),
+            new Part("m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z", Thickness: 1.7),
+            new Part("m2 22 .414-.414", Thickness: 1.7),
         },
         [Glyph.Undo] = new[] { new Part("M5.5,3.5 L2.5,6.5 L5.5,9.5"), new Part("M2.5,6.5 H9.5 A3.5,3.5 0 0 1 9.5,13.5 H6.5") },
         [Glyph.Redo] = new[] { new Part("M10.5,3.5 L13.5,6.5 L10.5,9.5"), new Part("M13.5,6.5 H6.5 A3.5,3.5 0 0 0 6.5,13.5 H9.5") },
@@ -99,6 +101,12 @@ public static class Icons
         [Glyph.Exit] = new[] { new Part("M8,2.3 V7.5"), new Part("M4.6,4.6 A5,5 0 1 0 11.4,4.6") },
     };
 
+    // Контуры из наборов с полем 24×24 приводятся к полю 16×16 общим преобразованием.
+    private static readonly Dictionary<Glyph, Transform> ShapeTransforms = new()
+    {
+        [Glyph.Eyedropper] = new MatrixTransform(0.78, 0, 0, 0.78, -1.36, -1.36),
+    };
+
     private static readonly Dictionary<(Glyph, Color), DrawingImage> Cache = new();
 
     /// <summary>Значок как элемент WPF размером 16×16 DIP: вектор, чёткий при любом масштабе монитора.</summary>
@@ -124,6 +132,11 @@ public static class Icons
         foreach (var part in Shapes[glyph])
         {
             var geometry = Geometry.Parse(part.Data);
+            if (ShapeTransforms.TryGetValue(glyph, out var transform))
+            {
+                geometry = geometry.Clone();
+                geometry.Transform = transform;
+            }
             if (part.Filled)
             {
                 group.Children.Add(new GeometryDrawing(brush, null, geometry));
