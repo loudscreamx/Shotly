@@ -62,7 +62,9 @@ Settings, autostart and update checks are in the tray icon menu.
 | 🪟 **Window under the cursor** | While selecting, the window under the mouse is highlighted with a frame: click and exactly that window is captured, no manual selection. On the empty desktop, a click captures the whole monitor |
 | 🖼️ **Window and screen with one shortcut** | The active window or the whole monitor under the cursor, with a flash frame around what was captured |
 | 🔁 **Repeat area** | Capture the same area again — handy for a series of shots |
+| ✋ **Moving the frame** | Press and drag inside the selection: the frame moves across the screen while its width and height stay the same. The cursor turns into a hand over the selection |
 | ✏️ **Editor on top of the selection** | Arrow, box, brush, highlighter, text, area and brush blur, pixelate, 6 colors plus a custom one, undo and redo |
+| 🎨 **Eyedropper** | Pick a color from any screen pixel: it becomes the tool color and the HEX is copied to the clipboard. Works outside the selection and on every monitor |
 | 🖥️ **Multiple monitors** | Different DPI on each monitor, a separate overlay for each (Per-Monitor V2) |
 | ⏱️ **Delay** | 3, 5 or 10 seconds to open a menu or a tooltip first |
 | 💾 **Saving** | PNG or JPG, your own folder, copy to clipboard with one key |
@@ -95,6 +97,7 @@ Shortcuts can be changed in settings (tray menu → “Settings…”).
 | Close | <kbd>Esc</kbd> |
 | Move by 1 px (by 10 px) | arrow keys (<kbd>Ctrl</kbd> + arrows) |
 | Resize | <kbd>Shift</kbd> + arrows |
+| Move the frame | press and drag inside the selection (hand cursor) |
 | Reset the selection | right-click |
 
 **Editor** — <kbd>E</kbd> or the “Edit” button after selecting
@@ -113,6 +116,7 @@ Shortcuts can be changed in settings (tray menu → “Settings…”).
 | Straight highlighter and brush lines, even arrow angles, square boxes | draw while holding <kbd>Shift</kbd> |
 | Move text / resize it | drag the frame / the corner handles (with the Text tool — also finished text) |
 | Custom color | the rainbow dot after the colors on the toolbar |
+| Pick a color from the screen | the eyedropper button after the colors, then click the pixel you need; the color is applied, the HEX is copied, <kbd>Esc</kbd> to cancel |
 | Undo / redo | <kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd> |
 
 <kbd>Esc</kbd> closes the screenshot without saving. If there are edits already, press <kbd>Esc</kbd> twice (a hint appears after the first press), so a stray keypress doesn't throw your work away. While the mouse button is held, <kbd>Esc</kbd> cancels only the shape being drawn.
