@@ -325,7 +325,8 @@ public sealed class OverlayWindow : Window
     }
 
     /// <summary>
-    /// Курсор и круг кисти. Над текстом (своим набираемым или любым при инструменте «Текст») — «переместить»;
+    /// Курсор и круг кисти. Над готовым выделением — ладонь (рамку можно перетащить);
+    /// над текстом (своим набираемым или любым при инструменте «Текст») — «переместить»;
     /// у маркера и кисти размытия вокруг курсора круг с настоящей толщиной кисти.
     /// </summary>
     private void UpdatePointer()
@@ -341,6 +342,16 @@ public sealed class OverlayWindow : Window
         var editor = _session.State == SelectionState.Editing ? _session.Editor : null;
         var (cx, cy) = _session.Cursor;
         var point = new Point(cx, cy);
+
+        bool overFrame = _session.State == SelectionState.Moving
+            || (_session.State == SelectionState.Selected && _session.Selection is { } frame && frame.Contains(cx, cy));
+        if (overFrame && !_bar.IsMouseOver)
+        {
+            if (Cursor != Shotly.UI.Icons.HandCursor)
+                Cursor = Shotly.UI.Icons.HandCursor;
+            _brushRing.Visibility = Visibility.Collapsed;
+            return;
+        }
 
         var cursor = Cursors.Cross;
         if (editor is not null && !_bar.IsMouseOver)

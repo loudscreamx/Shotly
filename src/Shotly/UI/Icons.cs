@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -13,6 +15,8 @@ public enum Glyph
 {
     // Панель редактора.
     Edit, Arrow, Rectangle, Pen, Marker, Text, TextOutline, Blur, BlurBrush, Pixelate, Eyedropper, Undo, Redo, Copy, Save, Close,
+    // Курсор перемещения рамки.
+    Hand,
     // Меню трея.
     Region, Window, Screen, Repeat, Timer, Folder, Settings, Update, Delete, Exit,
 }
@@ -73,6 +77,12 @@ public static class Icons
         [Glyph.Save] = new[] { new Part("M8,2.5 V9.5 M4.8,6.5 L8,9.7 L11.2,6.5"), new Part("M2.5,10.5 V13.5 H13.5 V10.5") },
         [Glyph.Close] = new[] { new Part("M4,4 L12,12 M12,4 L4,12", Thickness: 1.6) },
 
+        // Ладонь Font Awesome (CC BY 4.0): курсор перетаскивания рамки.
+        [Glyph.Hand] = new[]
+        {
+            new Part("M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 208c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-176c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 272c0 1.5 0 3.1 .1 4.6L67.6 283c-16-15.2-41.3-14.6-56.6 1.4s-14.6 41.3 1.4 56.6L124.8 448c43.1 41.1 100.4 64 160 64l19.2 0c97.2 0 176-78.8 176-176l0-208c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 112c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-176c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 176c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-208z", Filled: true),
+        },
+
         [Glyph.Region] = new[] { new Part("M2.5,6 V2.5 H6 M10,2.5 H13.5 V6 M13.5,10 V13.5 H10 M6,13.5 H2.5 V10") },
         [Glyph.Window] = new[]
         {
@@ -105,7 +115,10 @@ public static class Icons
     private static readonly Dictionary<Glyph, Transform> ShapeTransforms = new()
     {
         [Glyph.Eyedropper] = new MatrixTransform(0.78, 0, 0, 0.78, -1.36, -1.36),
+        [Glyph.Hand] = new MatrixTransform(16.0 / 512.0, 0, 0, 16.0 / 512.0, 0, 0),
     };
+
+    private static readonly Lazy<Cursor> HandCursorLazy = new(CreateHandCursor);
 
     private static readonly Dictionary<(Glyph, Color), DrawingImage> Cache = new();
 
@@ -168,6 +181,72 @@ public static class Icons
 
     /// <summary>Значок как PNG нужного размера в пикселях: для меню трея (WinForms не рисует вектор WPF).</summary>
     public static System.Drawing.Bitmap Bitmap(Glyph glyph, Color color, int pixels) => Bitmap(Source(glyph, color), pixels);
+
+    /// <summary>Курсор-ладонь для перетаскивания выделенной рамки.</summary>
+    public static Cursor HandCursor => HandCursorLazy.Value;
+
+    private static Cursor CreateHandCursor()
+    {
+        int[] sizes = { 32, 48, 64 };
+        var images = new (int Size, byte[] Png)[sizes.Length];
+        for (int i = 0; i < sizes.Length; i++)
+            images[i] = (sizes[i], RenderHandCursor(sizes[i]));
+
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write((ushort)0); // reserved
+            writer.Write((ushort)2); // type: cursor
+            writer.Write((ushort)images.Length);
+
+            int offset = 6 + 16 * images.Length;
+            foreach (var (size, png) in images)
+            {
+                writer.Write((byte)size);
+                writer.Write((byte)size);
+                writer.Write((byte)0);
+                writer.Write((byte)0);
+                writer.Write((ushort)Math.Round(size * 0.53));
+                writer.Write((ushort)Math.Round(size * 0.60));
+                writer.Write((uint)png.Length);
+                writer.Write((uint)offset);
+                offset += png.Length;
+            }
+
+            foreach (var (_, png) in images)
+                writer.Write(png);
+        }
+
+        stream.Position = 0;
+        return new Cursor(stream);
+    }
+
+    /// <summary>Ладонь для курсора: светлая заливка и тёмный контур, видна на любом фоне.</summary>
+    private static byte[] RenderHandCursor(int size)
+    {
+        var geometry = Geometry.Parse(Shapes[Glyph.Hand][0].Data).Clone();
+        double scale = (size - 6.0) / 512.0;
+        geometry.Transform = new MatrixTransform(scale, 0, 0, scale, 3, 3);
+
+        var pen = new Pen(new SolidColorBrush(Brand.Coal), Math.Max(1.0, size / 32.0 * 1.1))
+        {
+            LineJoin = PenLineJoin.Round,
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+        };
+
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+            dc.DrawGeometry(new SolidColorBrush(Brand.Text), pen, geometry);
+
+        var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var png = new MemoryStream();
+        encoder.Save(png);
+        return png.ToArray();
+    }
 
     /// <summary>Любая векторная картинка WPF (например, знак Shotly) как квадратный PNG для WinForms.</summary>
     public static System.Drawing.Bitmap Bitmap(ImageSource source, int pixels)
