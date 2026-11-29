@@ -98,6 +98,8 @@
   "CustomColorOpen": "カスタム色: パレットを開く",
   "CustomColorAgain": "カスタム色 (もう一度クリックすると別の色を選べます)",
   "Color": "色",
+  "Eyedropper": "スポイト：画面から色を取得",
+  "EyedropperActive": "スポイト：画面をクリックして色を取得し、HEX をコピーします（Esc でキャンセル）",
 
   "ToastClose": "閉じる",
   "HotkeyBoxTip": "新しいキーの組み合わせを押してください。Backspace で消去します。",

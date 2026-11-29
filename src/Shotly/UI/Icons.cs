@@ -12,7 +12,7 @@ namespace Shotly.UI;
 public enum Glyph
 {
     // Панель редактора.
-    Edit, Arrow, Rectangle, Pen, Marker, Text, TextOutline, Blur, BlurBrush, Pixelate, Undo, Redo, Copy, Save, Close,
+    Edit, Arrow, Rectangle, Pen, Marker, Text, TextOutline, Blur, BlurBrush, Pixelate, Eyedropper, Undo, Redo, Copy, Save, Close,
     // Меню трея.
     Region, Window, Screen, Repeat, Timer, Folder, Settings, Update, Delete, Exit,
 }
@@ -55,6 +55,11 @@ public static class Icons
         [Glyph.Pixelate] = new[]
         {
             new Part("M2,2 h4 v4 h-4 Z M10,2 h4 v4 h-4 Z M6,6 h4 v4 h-4 Z M2,10 h4 v4 h-4 Z M10,10 h4 v4 h-4 Z", Filled: true),
+        },
+        [Glyph.Eyedropper] = new[]
+        {
+            new Part(Circle(11.6, 4.4, 2.2), Filled: true),
+            new Part("M9.0,5.6 L10.4,7.0 L6.0,11.4 L2.6,13.4 L4.6,10.0 Z", Filled: true),
         },
         [Glyph.Undo] = new[] { new Part("M5.5,3.5 L2.5,6.5 L5.5,9.5"), new Part("M2.5,6.5 H9.5 A3.5,3.5 0 0 1 9.5,13.5 H6.5") },
         [Glyph.Redo] = new[] { new Part("M10.5,3.5 L13.5,6.5 L10.5,9.5"), new Part("M13.5,6.5 H6.5 A3.5,3.5 0 0 0 6.5,13.5 H9.5") },

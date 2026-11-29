@@ -135,6 +135,12 @@ public sealed class SelectionSurface : FrameworkElement
                 DrawHint(dc, w);
             }
         }
+
+        if (_session.IsPickingColor && _monitor.Bounds.Contains(_session.Cursor.X, _session.Cursor.Y))
+        {
+            DrawCrosshair(dc, w, h);
+            DrawColorPreview(dc, w, h);
+        }
     }
 
     /// <summary>
@@ -213,6 +219,30 @@ public sealed class SelectionSurface : FrameworkElement
         dc.DrawText(text, new Point(x + 9, y + 4));
         if (copied is not null)
             dc.DrawText(copied, new Point(x + 9 + text.WidthIncludingTrailingWhitespace, y + 4));
+    }
+
+    /// <summary>Пипетка: у курсора образец цвета пикселя и его HEX.</summary>
+    private void DrawColorPreview(DrawingContext dc, double w, double h)
+    {
+        var color = _session.HoverColor;
+        var hex = Text($"#{color.R:X2}{color.G:X2}{color.B:X2}", 12, TextBrush, Brand.TextFaceSemiBold);
+        const double pad = 8, swatch = 18, gap = 8, offset = 16;
+        double width = pad + swatch + gap + hex.WidthIncludingTrailingWhitespace + pad;
+        double height = Math.Max(swatch, hex.Height) + 2 * pad;
+
+        var p = ToLocal(_session.Cursor.X, _session.Cursor.Y);
+        double x = p.X + offset, y = p.Y + offset;
+        if (x + width > w - 4)
+            x = p.X - offset - width;
+        if (y + height > h - 4)
+            y = p.Y - offset - height;
+        x = Math.Clamp(x, 4, Math.Max(4, w - width - 4));
+        y = Math.Clamp(y, 4, Math.Max(4, h - height - 4));
+
+        dc.DrawRoundedRectangle(PillBrush, PillPen, new Rect(x, y, width, height), 8, 8);
+        dc.DrawRoundedRectangle(Brand.Solid(color), PillPen,
+            new Rect(x + pad, y + (height - swatch) / 2, swatch, swatch), 4, 4);
+        dc.DrawText(hex, new Point(x + pad + swatch + gap, y + (height - hex.Height) / 2));
     }
 
     /// <summary>Подсказка после первого Esc при правках: что второй Esc закроет снимок без сохранения.</summary>

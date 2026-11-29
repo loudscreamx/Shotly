@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Shotly.Core;
 using Shotly.Editor;
@@ -27,6 +28,7 @@ public sealed class CaptureSession
     private readonly TaskCompletionSource<CaptureResult?> _tcs = new();
     private (int X, int Y) _anchor;
     private PxRect _moveOrigin;
+    private bool _pickingColor;
     private bool _finished;
     private readonly Func<PxRect, bool>? _copyOnSelect;
     private DispatcherTimer? _nudgeCopy;
@@ -64,6 +66,12 @@ public sealed class CaptureSession
 
     /// <summary>Выделение, которое сейчас лежит в буфере обмена (если включено копирование при выделении).</summary>
     public PxRect? CopiedSelection { get; private set; }
+
+    /// <summary>Включена пипетка: следующий клик по экрану возьмёт цвет пикселя.</summary>
+    public bool IsPickingColor => _pickingColor;
+
+    /// <summary>Цвет пикселя под курсором в режиме пипетки (для предпросмотра на оверлее).</summary>
+    public Color HoverColor { get; private set; }
 
     /// <summary>Перерисовать все оверлеи.</summary>
     public event Action? Changed;
@@ -104,6 +112,12 @@ public sealed class CaptureSession
         var p = ScreenCapture.CursorPosition();
         Cursor = p;
 
+        if (_pickingColor)
+        {
+            PickColor();
+            return;
+        }
+
         if (State == SelectionState.Editing)
         {
             Editor?.Begin(new System.Windows.Point(p.X, p.Y));
@@ -136,6 +150,13 @@ public sealed class CaptureSession
         if (p == Cursor && State != SelectionState.Dragging)
             return;
         Cursor = p;
+
+        if (_pickingColor)
+        {
+            HoverColor = Snapshot.PixelAt(p.X, p.Y);
+            Changed?.Invoke();
+            return;
+        }
 
         if (State == SelectionState.Editing)
         {
@@ -300,7 +321,41 @@ public sealed class CaptureSession
     {
         if (State != SelectionState.Editing || Editor is null)
             return;
+        _pickingColor = false;
         change(Editor);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Пипетка: включить или выключить выбор цвета с экрана.</summary>
+    public void ToggleColorPick()
+    {
+        if (State != SelectionState.Editing || Editor is null)
+            return;
+        _pickingColor = !_pickingColor;
+        if (_pickingColor)
+            HoverColor = Snapshot.PixelAt(Cursor.X, Cursor.Y);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Выйти из пипетки, не меняя цвет (Esc).</summary>
+    public void CancelColorPick()
+    {
+        if (!_pickingColor)
+            return;
+        _pickingColor = false;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Клик пипеткой: цвет под курсором применяется к инструменту и копируется в буфер обмена как HEX.</summary>
+    private void PickColor()
+    {
+        if (State != SelectionState.Editing || Editor is null)
+            return;
+        var color = Snapshot.PixelAt(Cursor.X, Cursor.Y);
+        Editor.SetColor(color);
+        HoverColor = color;
+        _pickingColor = false;
+        System.Windows.Clipboard.SetText($"#{color.R:X2}{color.G:X2}{color.B:X2}");
         Changed?.Invoke();
     }
 

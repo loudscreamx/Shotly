@@ -98,6 +98,8 @@
   "CustomColorOpen": "Colore personalizzato: apri la tavolozza",
   "CustomColorAgain": "Colore personalizzato (fai di nuovo clic per sceglierne un altro)",
   "Color": "Colore",
+  "Eyedropper": "Contagocce: preleva un colore dallo schermo",
+  "EyedropperActive": "Contagocce: fai clic sullo schermo per prelevare un colore e copiare l'HEX (Esc per annullare)",
 
   "ToastClose": "Chiudi",
   "HotkeyBoxTip": "Premi una nuova combinazione di tasti. Backspace la cancella.",

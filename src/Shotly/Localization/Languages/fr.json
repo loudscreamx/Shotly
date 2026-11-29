@@ -98,6 +98,8 @@
   "CustomColorOpen": "Couleur personnalisée : ouvrir la palette",
   "CustomColorAgain": "Couleur personnalisée (cliquez à nouveau pour en choisir une autre)",
   "Color": "Couleur",
+  "Eyedropper": "Pipette : prélever une couleur à l'écran",
+  "EyedropperActive": "Pipette : cliquez sur l'écran pour prélever une couleur et copier le HEX (Esc pour annuler)",
 
   "ToastClose": "Fermer",
   "HotkeyBoxTip": "Appuyez sur une nouvelle combinaison de touches. Retour arrière l’efface.",

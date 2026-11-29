@@ -42,6 +42,14 @@ public sealed class Snapshot
         cropped.Freeze();
         return cropped;
     }
+
+    /// <summary>Цвет пикселя кадра (физические координаты рабочего стола).</summary>
+    public Color PixelAt(int x, int y)
+    {
+        var pixel = new byte[4];
+        Image.CopyPixels(new Int32Rect(x - VirtualBounds.X, y - VirtualBounds.Y, 1, 1), pixel, 4, 0);
+        return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+    }
 }
 
 public static class ScreenCapture

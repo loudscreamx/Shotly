@@ -98,6 +98,8 @@
   "CustomColorOpen": "自定义颜色：打开调色板",
   "CustomColorAgain": "自定义颜色（再次单击可选择其他颜色）",
   "Color": "颜色",
+  "Eyedropper": "吸管：从屏幕取色",
+  "EyedropperActive": "吸管：点击屏幕取色并复制 HEX（Esc 取消）",
 
   "ToastClose": "关闭",
   "HotkeyBoxTip": "按下新的组合键。Backspace 清除。",

@@ -98,6 +98,8 @@
   "CustomColorOpen": "Color personalizado: abrir la paleta",
   "CustomColorAgain": "Color personalizado (haz clic de nuevo para elegir otro)",
   "Color": "Color",
+  "Eyedropper": "Cuentagotas: tomar un color de la pantalla",
+  "EyedropperActive": "Cuentagotas: haz clic en la pantalla para tomar un color y copiar el HEX (Esc para cancelar)",
 
   "ToastClose": "Cerrar",
   "HotkeyBoxTip": "Pulsa una nueva combinación de teclas. Retroceso la borra.",
