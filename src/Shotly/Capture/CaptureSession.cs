@@ -14,7 +14,7 @@ public enum CaptureAction { Copy, Save }
 
 public sealed record CaptureResult(PxRect Region, CaptureAction Action, IReadOnlyList<Annotation> Annotations);
 
-public enum SelectionState { Idle, Dragging, Moving, Selected, Editing }
+public enum SelectionState { Idle, Dragging, Moving, Resizing, Selected, Editing }
 
 /// <summary>
 /// Одна сессия выделения области. Держит общее состояние (в физических пикселях)
@@ -29,6 +29,10 @@ public sealed class CaptureSession
     private (int X, int Y) _anchor;
     private PxRect _moveOrigin;
     private bool _pickingColor;
+    private bool _adjustingFrame;
+    private bool _frameMoving;
+    private int _frameHandle = -1;
+    private PxRect _frameOrigin;
     private bool _finished;
     private readonly Func<PxRect, bool>? _copyOnSelect;
     private DispatcherTimer? _nudgeCopy;
@@ -69,6 +73,12 @@ public sealed class CaptureSession
 
     /// <summary>Включена пипетка: следующий клик по экрану возьмёт цвет пикселя.</summary>
     public bool IsPickingColor => _pickingColor;
+
+    /// <summary>Режим рамки в правке: область можно двигать и менять её размер.</summary>
+    public bool IsAdjustingFrame => _adjustingFrame;
+
+    /// <summary>Ручка, за которую сейчас тянут рамку (0–7), или −1.</summary>
+    public int FrameHandle => _frameHandle;
 
     /// <summary>Цвет пикселя под курсором в режиме пипетки (для предпросмотра на оверлее).</summary>
     public Color HoverColor { get; private set; }
@@ -120,16 +130,54 @@ public sealed class CaptureSession
 
         if (State == SelectionState.Editing)
         {
+            if (_adjustingFrame && Selection is { } frame)
+            {
+                _frameMoving = false;
+                _frameHandle = -1;
+                int handle = FrameHandleAt(p.X, p.Y);
+                if (handle >= 0)
+                {
+                    _frameHandle = handle;
+                    _frameOrigin = frame;
+                }
+                else if (frame.Contains(p.X, p.Y))
+                {
+                    _frameMoving = true;
+                    _anchor = p;
+                    _moveOrigin = frame;
+                }
+                Changed?.Invoke();
+                return;
+            }
+
             Editor?.Begin(new System.Windows.Point(p.X, p.Y));
             Changed?.Invoke();
             return;
         }
 
-        if (State == SelectionState.Selected && Selection is { } sel && sel.Contains(p.X, p.Y))
+        if (State == SelectionState.Selected && Selection is { } sel)
         {
-            State = SelectionState.Moving;
-            _anchor = p;
-            _moveOrigin = sel;
+            int handle = FrameHandleAt(p.X, p.Y);
+            if (handle >= 0)
+            {
+                State = SelectionState.Resizing;
+                _frameOrigin = sel;
+                _frameHandle = handle;
+            }
+            else if (sel.Contains(p.X, p.Y))
+            {
+                State = SelectionState.Moving;
+                _anchor = p;
+                _moveOrigin = sel;
+            }
+            else
+            {
+                // Подсветку оставляем, пока мышь не сдвинулась: отпустят на месте — снимем подсвеченное.
+                State = SelectionState.Dragging;
+                _anchor = p;
+                Hover = ClickTarget(p.X, p.Y);
+                Selection = new PxRect(p.X, p.Y, 0, 0);
+            }
         }
         else
         {
@@ -160,6 +208,23 @@ public sealed class CaptureSession
 
         if (State == SelectionState.Editing)
         {
+            if (_adjustingFrame)
+            {
+                if (_frameMoving)
+                    Selection = ClampToMonitors(_moveOrigin.Offset(p.X - _anchor.X, p.Y - _anchor.Y));
+                else if (_frameHandle >= 0)
+                    Selection = ResizeFrame(_frameOrigin, _frameHandle, p, shift);
+                else
+                    return;
+
+                if (Selection is { } frame)
+                {
+                    Editor?.SetBounds(frame);
+                    Changed?.Invoke();
+                }
+                return;
+            }
+
             if (Editor is { IsDrawing: true } editor)
             {
                 editor.Update(new System.Windows.Point(p.X, p.Y), shift);
@@ -184,6 +249,9 @@ public sealed class CaptureSession
             case SelectionState.Moving:
                 Selection = ClampToMonitors(_moveOrigin.Offset(p.X - _anchor.X, p.Y - _anchor.Y));
                 break;
+            case SelectionState.Resizing:
+                Selection = ResizeFrame(_frameOrigin, _frameHandle, p, shift);
+                break;
         }
 
         Changed?.Invoke();
@@ -192,6 +260,16 @@ public sealed class CaptureSession
     /// <summary>Shift нажали или отпустили, не двигая мышь: сразу перестроить фигуру, которая рисуется.</summary>
     public void OnShiftChanged(bool shift)
     {
+        if (State == SelectionState.Resizing || (_adjustingFrame && _frameHandle >= 0))
+        {
+            if (Selection is not null)
+            {
+                Selection = ResizeFrame(_frameOrigin, _frameHandle, Cursor, shift);
+                Changed?.Invoke();
+            }
+            return;
+        }
+
         if (State != SelectionState.Editing || Editor is not { IsDrawing: true } editor)
             return;
         editor.Update(new System.Windows.Point(Cursor.X, Cursor.Y), shift);
@@ -202,6 +280,16 @@ public sealed class CaptureSession
     {
         if (State == SelectionState.Editing)
         {
+            if (_adjustingFrame)
+            {
+                _frameMoving = false;
+                _frameHandle = -1;
+                if (Selection is { } frame)
+                    Editor?.SetBounds(frame);
+                Changed?.Invoke();
+                return;
+            }
+
             Editor?.End();
             Changed?.Invoke();
             return;
@@ -224,6 +312,12 @@ public sealed class CaptureSession
             State = SelectionState.Selected;
             // Простой клик внутри выделения (например, первый из двойного) ничего не меняет — без вспышки.
             pulse = Selection != _moveOrigin;
+        }
+        else if (State == SelectionState.Resizing)
+        {
+            State = SelectionState.Selected;
+            pulse = Selection != _frameOrigin;
+            _frameHandle = -1;
         }
         else
         {
@@ -313,6 +407,9 @@ public sealed class CaptureSession
         var scale = Monitors.FromRect(Snapshot.Monitors, sel).Scale;
         Editor = new EditorState(Snapshot, sel, scale, _editorSizes);
         State = SelectionState.Editing;
+        _adjustingFrame = false;
+        _frameMoving = false;
+        _frameHandle = -1;
         Changed?.Invoke();
     }
 
@@ -322,8 +419,151 @@ public sealed class CaptureSession
         if (State != SelectionState.Editing || Editor is null)
             return;
         _pickingColor = false;
+        _adjustingFrame = false;
+        _frameMoving = false;
+        _frameHandle = -1;
         change(Editor);
         Changed?.Invoke();
+    }
+
+    /// <summary>Двигать и менять размер области, не выходя из правки.</summary>
+    public void ToggleFrameAdjust()
+    {
+        if (State != SelectionState.Editing || Editor is null)
+            return;
+        _adjustingFrame = !_adjustingFrame;
+        _frameMoving = false;
+        _frameHandle = -1;
+        if (_adjustingFrame)
+        {
+            Editor.FinishText();
+            _pickingColor = false;
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Выйти из режима рамки, ничего не меняя (Esc).</summary>
+    public void CancelFrameAdjust()
+    {
+        if (!_adjustingFrame)
+            return;
+        _adjustingFrame = false;
+        _frameMoving = false;
+        _frameHandle = -1;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Ручка изменения размера под точкой (0–7) или −1. Ручки есть у готового выделения и в режиме рамки.</summary>
+    public int FrameHandleAt(int x, int y)
+    {
+        bool handles = _adjustingFrame
+            || State is SelectionState.Selected or SelectionState.Moving or SelectionState.Resizing;
+        if (!handles || Selection is not { } sel)
+            return -1;
+
+        int tolerance = (int)Math.Round(8 * Monitors.FromPoint(Snapshot.Monitors, x, y).Scale);
+        bool left = Math.Abs(x - sel.X) <= tolerance;
+        bool right = Math.Abs(x - sel.Right) <= tolerance;
+        bool top = Math.Abs(y - sel.Y) <= tolerance;
+        bool bottom = Math.Abs(y - sel.Bottom) <= tolerance;
+        bool withinX = x >= sel.X - tolerance && x <= sel.Right + tolerance;
+        bool withinY = y >= sel.Y - tolerance && y <= sel.Bottom + tolerance;
+
+        if (left && top) return 0;
+        if (right && top) return 2;
+        if (right && bottom) return 4;
+        if (left && bottom) return 6;
+        if (top && withinX) return 1;
+        if (right && withinY) return 3;
+        if (bottom && withinX) return 5;
+        if (left && withinY) return 7;
+        return -1;
+    }
+
+    /// <summary>Новый прямоугольник при перетаскивании ручки: противоположная сторона остаётся на месте.</summary>
+    private PxRect ResizeFrame(PxRect origin, int handle, (int X, int Y) p, bool keepAspect = false)
+    {
+        if (keepAspect)
+            return ResizeFrameProportional(origin, handle, p);
+
+        var bounds = Snapshot.VirtualBounds;
+        int x = Math.Clamp(p.X, bounds.X, bounds.Right);
+        int y = Math.Clamp(p.Y, bounds.Y, bounds.Bottom);
+        int left = origin.X, top = origin.Y, right = origin.Right, bottom = origin.Bottom;
+
+        if (handle is 0 or 6 or 7)
+            left = Math.Clamp(x, bounds.X, right - MinSize);
+        if (handle is 2 or 3 or 4)
+            right = Math.Clamp(x, left + MinSize, bounds.Right);
+        if (handle is 0 or 1 or 2)
+            top = Math.Clamp(y, bounds.Y, bottom - MinSize);
+        if (handle is 4 or 5 or 6)
+            bottom = Math.Clamp(y, top + MinSize, bounds.Bottom);
+
+        return PxRect.FromLtrb(left, top, right, bottom);
+    }
+
+    /// <summary>Ресайз с Shift: стороны меняются вместе, пропорции рамки сохраняются.</summary>
+    private PxRect ResizeFrameProportional(PxRect origin, int handle, (int X, int Y) p)
+    {
+        var bounds = Snapshot.VirtualBounds;
+        double minScale = Math.Max(MinSize / (double)origin.Width, MinSize / (double)origin.Height);
+        double scale;
+
+        if (handle is 0 or 2 or 4 or 6)
+        {
+            int ax = handle is 0 or 6 ? origin.Right : origin.X;
+            int ay = handle is 0 or 2 ? origin.Bottom : origin.Y;
+            double w = handle is 0 or 6 ? ax - p.X : p.X - ax;
+            double h = handle is 0 or 2 ? ay - p.Y : p.Y - ay;
+            double sx = w / origin.Width, sy = h / origin.Height;
+            scale = Math.Abs(w - origin.Width) >= Math.Abs(h - origin.Height) ? sx : sy;
+
+            double maxW = handle is 0 or 6 ? ax - bounds.X : bounds.Right - ax;
+            double maxH = handle is 0 or 2 ? ay - bounds.Y : bounds.Bottom - ay;
+            double maxScale = Math.Min(maxW / origin.Width, maxH / origin.Height);
+            scale = Math.Clamp(scale, minScale, maxScale);
+
+            int nw = (int)Math.Round(origin.Width * scale), nh = (int)Math.Round(origin.Height * scale);
+            int left = handle is 0 or 6 ? ax - nw : ax;
+            int top = handle is 0 or 2 ? ay - nh : ay;
+            left = Math.Clamp(left, bounds.X, bounds.Right - nw);
+            top = Math.Clamp(top, bounds.Y, bounds.Bottom - nh);
+            return PxRect.FromLtrb(left, top, left + nw, top + nh);
+        }
+
+        if (handle is 3 or 7)
+        {
+            int ax = handle == 3 ? origin.X : origin.Right;
+            double centerY = origin.Y + origin.Height / 2.0;
+            double w = handle == 3 ? p.X - ax : ax - p.X;
+            double maxW = handle == 3 ? bounds.Right - ax : ax - bounds.X;
+            double maxH = 2 * Math.Min(centerY - bounds.Y, bounds.Bottom - centerY);
+            double maxScale = Math.Min(maxW / origin.Width, maxH / origin.Height);
+            scale = Math.Clamp(w / origin.Width, minScale, maxScale);
+
+            int nw = (int)Math.Round(origin.Width * scale), nh = (int)Math.Round(origin.Height * scale);
+            int left = handle == 3 ? ax : ax - nw;
+            int top = (int)Math.Round(centerY - nh / 2.0);
+            left = Math.Clamp(left, bounds.X, bounds.Right - nw);
+            top = Math.Clamp(top, bounds.Y, bounds.Bottom - nh);
+            return PxRect.FromLtrb(left, top, left + nw, top + nh);
+        }
+
+        int ay2 = handle == 5 ? origin.Y : origin.Bottom;
+        double centerX = origin.X + origin.Width / 2.0;
+        double hh = handle == 5 ? p.Y - ay2 : ay2 - p.Y;
+        double maxH2 = handle == 5 ? bounds.Bottom - ay2 : ay2 - bounds.Y;
+        double maxW2 = 2 * Math.Min(centerX - bounds.X, bounds.Right - centerX);
+        double maxScale2 = Math.Min(maxH2 / origin.Height, maxW2 / origin.Width);
+        scale = Math.Clamp(hh / origin.Height, minScale, maxScale2);
+
+        int nw2 = (int)Math.Round(origin.Width * scale), nh2 = (int)Math.Round(origin.Height * scale);
+        int top2 = handle == 5 ? ay2 : ay2 - nh2;
+        int left2 = (int)Math.Round(centerX - nw2 / 2.0);
+        left2 = Math.Clamp(left2, bounds.X, bounds.Right - nw2);
+        top2 = Math.Clamp(top2, bounds.Y, bounds.Bottom - nh2);
+        return PxRect.FromLtrb(left2, top2, left2 + nw2, top2 + nh2);
     }
 
     /// <summary>Пипетка: включить или выключить выбор цвета с экрана.</summary>
@@ -333,7 +573,12 @@ public sealed class CaptureSession
             return;
         _pickingColor = !_pickingColor;
         if (_pickingColor)
+        {
+            _adjustingFrame = false;
+            _frameMoving = false;
+            _frameHandle = -1;
             HoverColor = Snapshot.PixelAt(Cursor.X, Cursor.Y);
+        }
         Changed?.Invoke();
     }
 
@@ -363,6 +608,13 @@ public sealed class CaptureSession
     public void ResetOrCancel()
     {
         if (State == SelectionState.Editing)
+        {
+            if (_adjustingFrame)
+                CancelFrameAdjust();
+            return;
+        }
+
+        if (State == SelectionState.Resizing)
             return;
 
         if (State == SelectionState.Selected)

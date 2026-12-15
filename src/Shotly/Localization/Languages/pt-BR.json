@@ -100,6 +100,8 @@
   "Color": "Cor",
   "Eyedropper": "Conta-gotas: pegar uma cor da tela",
   "EyedropperActive": "Conta-gotas: clique na tela para pegar uma cor e copiar o HEX (Esc para cancelar)",
+  "BarFrameTip": "Mover e redimensionar a área: arraste dentro ou use as alças (Esc para sair)",
+  "BarFrameOn": "Modo moldura ativo: arraste ou use as alças (Esc para voltar a desenhar)",
 
   "ToastClose": "Fechar",
   "HotkeyBoxTip": "Pressione uma nova combinação de teclas. Backspace limpa.",

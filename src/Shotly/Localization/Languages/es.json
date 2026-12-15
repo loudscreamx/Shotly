@@ -100,6 +100,8 @@
   "Color": "Color",
   "Eyedropper": "Cuentagotas: tomar un color de la pantalla",
   "EyedropperActive": "Cuentagotas: haz clic en la pantalla para tomar un color y copiar el HEX (Esc para cancelar)",
+  "BarFrameTip": "Mover y cambiar el tamaño del área: arrastra dentro o usa los tiradores (Esc para salir)",
+  "BarFrameOn": "Modo marco activo: arrastra o usa los tiradores (Esc para volver a dibujar)",
 
   "ToastClose": "Cerrar",
   "HotkeyBoxTip": "Pulsa una nueva combinación de teclas. Retroceso la borra.",

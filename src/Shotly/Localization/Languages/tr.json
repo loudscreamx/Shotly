@@ -100,6 +100,8 @@
   "Color": "Renk",
   "Eyedropper": "Damlalık: ekrandan renk al",
   "EyedropperActive": "Damlalık: rengi almak ve HEX olarak kopyalamak için ekrana tıklayın (Esc — iptal)",
+  "BarFrameTip": "Alanı taşı ve boyutlandır: içeriden veya tutamaçlardan sürükleyin (Esc ile çık)",
+  "BarFrameOn": "Çerçeve modu açık: sürükleyin veya tutamaçları kullanın (Esc ile çizime dön)",
 
   "ToastClose": "Kapat",
   "HotkeyBoxTip": "Yeni bir tuş birleşimine basın. Geri tuşu temizler.",

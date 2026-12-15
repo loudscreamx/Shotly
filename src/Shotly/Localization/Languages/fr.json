@@ -100,6 +100,8 @@
   "Color": "Couleur",
   "Eyedropper": "Pipette : prélever une couleur à l'écran",
   "EyedropperActive": "Pipette : cliquez sur l'écran pour prélever une couleur et copier le HEX (Esc pour annuler)",
+  "BarFrameTip": "Déplacer et redimensionner la zone : faites glisser à l'intérieur ou par les poignées (Échap pour quitter)",
+  "BarFrameOn": "Mode cadre actif : faites glisser ou utilisez les poignées (Échap pour revenir au dessin)",
 
   "ToastClose": "Fermer",
   "HotkeyBoxTip": "Appuyez sur une nouvelle combinaison de touches. Retour arrière l’efface.",

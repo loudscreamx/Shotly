@@ -100,6 +100,8 @@
   "Color": "Colore",
   "Eyedropper": "Contagocce: preleva un colore dallo schermo",
   "EyedropperActive": "Contagocce: fai clic sullo schermo per prelevare un colore e copiare l'HEX (Esc per annullare)",
+  "BarFrameTip": "Sposta e ridimensiona l'area: trascina all'interno o usa le maniglie (Esc per uscire)",
+  "BarFrameOn": "Modalità cornice attiva: trascina o usa le maniglie (Esc per tornare a disegnare)",
 
   "ToastClose": "Chiudi",
   "HotkeyBoxTip": "Premi una nuova combinazione di tasti. Backspace la cancella.",

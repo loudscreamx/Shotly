@@ -100,6 +100,8 @@
   "Color": "色",
   "Eyedropper": "スポイト：画面から色を取得",
   "EyedropperActive": "スポイト：画面をクリックして色を取得し、HEX をコピーします（Esc でキャンセル）",
+  "BarFrameTip": "領域の移動とサイズ変更：内側またはハンドルをドラッグ（Esc で終了）",
+  "BarFrameOn": "フレームモード中：ドラッグまたはハンドルで操作（Esc で描画に戻る）",
 
   "ToastClose": "閉じる",
   "HotkeyBoxTip": "新しいキーの組み合わせを押してください。Backspace で消去します。",

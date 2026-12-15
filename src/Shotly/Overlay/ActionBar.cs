@@ -11,7 +11,7 @@ using Shotly.Localization;
 
 namespace Shotly.Overlay;
 
-public enum BarCommand { Copy, Save, Cancel, Edit, Undo, Redo }
+public enum BarCommand { Copy, Save, Cancel, Edit, Frame, Undo, Redo }
 
 /// <summary>
 /// Панель рядом с выделением. Два режима:
@@ -159,7 +159,7 @@ public sealed class ActionBar : Border
     }
 
     /// <summary>Перестраивает панель, только если что-то видимое изменилось (не на каждое движение мыши).</summary>
-    public void Update(EditorState? editor, bool picking = false)
+    public void Update(EditorState? editor, bool picking = false, bool frame = false)
     {
         if (editor is not null)
             SyncSize(editor);
@@ -169,7 +169,7 @@ public sealed class ActionBar : Border
 
         var signature = editor is null
             ? "select"
-            : $"edit|{editor.Tool}|{editor.Color}|{editor.CanUndo}|{editor.CanRedo}|{editor.HasSize}|{editor.TextOutline}|{EditorState.CustomColor}|{PickerOpen}|{picking}";
+            : $"edit|{editor.Tool}|{editor.Color}|{editor.CanUndo}|{editor.CanRedo}|{editor.HasSize}|{editor.TextOutline}|{EditorState.CustomColor}|{PickerOpen}|{picking}|{frame}";
         if (signature == _signature)
             return;
         _signature = signature;
@@ -191,6 +191,8 @@ public sealed class ActionBar : Border
             panel.Children.Add(Tool(Glyph.Blur, L.ToolBlur, EditorTool.Blur, editor.Tool));
             panel.Children.Add(Tool(Glyph.BlurBrush, L.ToolBlurBrush, EditorTool.BlurBrush, editor.Tool));
             panel.Children.Add(Tool(Glyph.Pixelate, L.ToolPixelate, EditorTool.Pixelate, editor.Tool));
+            panel.Children.Add(Divider());
+            panel.Children.Add(FrameButton(frame));
             panel.Children.Add(Divider());
             AddSizeControl(panel, editor);
             if (editor.Tool == EditorTool.Text)
@@ -245,6 +247,14 @@ public sealed class ActionBar : Border
         bool active = tool == current;
         return Clickable(Icons.Element(glyph, active ? ActiveForegroundBrush : ForegroundBrush), tooltip, active, enabled: true,
             () => ToolChosen?.Invoke(tool));
+    }
+
+    /// <summary>Кнопка режима рамки: двигать и менять размер области, не выходя из правки.</summary>
+    private UIElement FrameButton(bool active)
+    {
+        return Clickable(Icons.Element(Glyph.Hand, active ? ActiveForegroundBrush : ForegroundBrush),
+            active ? L.BarFrameOn : L.BarFrameTip, active, enabled: true,
+            () => CommandInvoked?.Invoke(BarCommand.Frame));
     }
 
     /// <summary>Ставит на панель блок толщины: кружок-предпросмотр, ползунок и число.</summary>

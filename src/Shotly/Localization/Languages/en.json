@@ -100,6 +100,8 @@
   "Color": "Color",
   "Eyedropper": "Eyedropper: pick a color from the screen",
   "EyedropperActive": "Eyedropper: click the screen to pick a color and copy HEX (Esc to cancel)",
+  "BarFrameTip": "Move and resize the area: drag inside or use the handles (Esc to exit)",
+  "BarFrameOn": "Frame mode is on: drag or use the handles (Esc to go back to drawing)",
 
   "ToastClose": "Close",
   "HotkeyBoxTip": "Press a new key combination. Backspace clears it.",

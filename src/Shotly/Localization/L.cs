@@ -287,6 +287,12 @@ public static class L
     /// <summary>Eyedropper: click the screen to pick a color and copy HEX (Esc to cancel)</summary>
     public static string EyedropperActive => Loc.Get();
 
+    /// <summary>Move and resize the area: drag inside or use the handles (Esc to exit)</summary>
+    public static string BarFrameTip => Loc.Get();
+
+    /// <summary>Frame mode is on: drag or use the handles (Esc to go back to drawing)</summary>
+    public static string BarFrameOn => Loc.Get();
+
     /// <summary>Close</summary>
     public static string ToastClose => Loc.Get();
 
