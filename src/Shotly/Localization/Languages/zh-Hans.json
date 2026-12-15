@@ -100,6 +100,8 @@
   "Color": "颜色",
   "Eyedropper": "吸管：从屏幕取色",
   "EyedropperActive": "吸管：点击屏幕取色并复制 HEX（Esc 取消）",
+  "BarFrameTip": "移动和调整区域大小：在内部拖动或拖动控制点（Esc 退出）",
+  "BarFrameOn": "边框模式已开启：拖动或使用控制点（Esc 返回绘制）",
 
   "ToastClose": "关闭",
   "HotkeyBoxTip": "按下新的组合键。Backspace 清除。",

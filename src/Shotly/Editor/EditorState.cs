@@ -48,7 +48,7 @@ public sealed class EditorState
     private readonly Stack<Annotation[]> _undo = new();
     private readonly Stack<Annotation[]> _redo = new();
     private readonly Snapshot _snapshot;
-    private readonly PxRect _bounds;
+    private PxRect _bounds;
     private readonly double _scale;
     private readonly IDictionary<string, double> _sizes;
     private Brush? _blurLayer;
@@ -95,6 +95,18 @@ public sealed class EditorState
 
     public EditorTool Tool { get; set; } = EditorTool.Arrow;
     public Color Color { get; private set; } = Palette[0];
+
+    /// <summary>Текущая область снимка: её можно подвинуть или изменить размер в режиме рамки.</summary>
+    public PxRect Bounds => _bounds;
+
+    /// <summary>Новая область: аннотации остаются в своих экранных координатах, слой размытия пересобирается.</summary>
+    public void SetBounds(PxRect bounds)
+    {
+        if (_bounds == bounds)
+            return;
+        _bounds = bounds;
+        _blurLayer = null;
+    }
 
     /// <summary>Сменить цвет. Набираемый текст перекрашивается сразу, а не завершается.</summary>
     public void SetColor(Color color)

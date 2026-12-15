@@ -100,6 +100,8 @@
   "Color": "색",
   "Eyedropper": "스포이트: 화면에서 색상 가져오기",
   "EyedropperActive": "스포이트: 화면을 클릭해 색상을 가져오고 HEX를 복사합니다 (Esc 취소)",
+  "BarFrameTip": "영역 이동 및 크기 조절: 안쪽이나 핸들을 드래그하세요 (Esc로 종료)",
+  "BarFrameOn": "프레임 모드 켜짐: 드래그하거나 핸들을 사용하세요 (Esc로 그리기로 돌아가기)",
 
   "ToastClose": "닫기",
   "HotkeyBoxTip": "새 키 조합을 누르세요. Backspace를 누르면 지워집니다.",

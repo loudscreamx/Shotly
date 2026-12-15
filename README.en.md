@@ -62,7 +62,7 @@ Settings, autostart and update checks are in the tray icon menu.
 | 🪟 **Window under the cursor** | While selecting, the window under the mouse is highlighted with a frame: click and exactly that window is captured, no manual selection. On the empty desktop, a click captures the whole monitor |
 | 🖼️ **Window and screen with one shortcut** | The active window or the whole monitor under the cursor, with a flash frame around what was captured |
 | 🔁 **Repeat area** | Capture the same area again — handy for a series of shots |
-| ✋ **Moving the frame** | Press and drag inside the selection: the frame moves across the screen while its width and height stay the same. The cursor turns into a hand over the selection |
+| ✋ **Moving the frame** | Press and drag inside the selection to move it. Drag the 8 handles to resize, or hold <kbd>Shift</kbd> to keep proportions; moving keeps the width and height. In the editor the mode is enabled by the hand button |
 | ✏️ **Editor on top of the selection** | Arrow, box, brush, highlighter, text, area and brush blur, pixelate, 6 colors plus a custom one, undo and redo |
 | 🎨 **Eyedropper** | Pick a color from any screen pixel: it becomes the tool color and the HEX is copied to the clipboard. Works outside the selection and on every monitor |
 | 🖥️ **Multiple monitors** | Different DPI on each monitor, a separate overlay for each (Per-Monitor V2) |
@@ -96,7 +96,7 @@ Shortcuts can be changed in settings (tray menu → “Settings…”).
 | Save to file | <kbd>Ctrl</kbd> + <kbd>S</kbd> |
 | Close | <kbd>Esc</kbd> |
 | Move by 1 px (by 10 px) | arrow keys (<kbd>Ctrl</kbd> + arrows) |
-| Resize | <kbd>Shift</kbd> + arrows |
+| Resize | <kbd>Shift</kbd> + arrows or drag the frame handles; hold <kbd>Shift</kbd> on a handle to keep proportions |
 | Move the frame | press and drag inside the selection (hand cursor) |
 | Reset the selection | right-click |
 
@@ -117,6 +117,7 @@ Shortcuts can be changed in settings (tray menu → “Settings…”).
 | Move text / resize it | drag the frame / the corner handles (with the Text tool — also finished text) |
 | Custom color | the rainbow dot after the colors on the toolbar |
 | Pick a color from the screen | the eyedropper button after the colors, then click the pixel you need; the color is applied, the HEX is copied, <kbd>Esc</kbd> to cancel |
+| Frame mode: move and resize the area | the hand button on the toolbar; drag inside or use the handles, <kbd>Esc</kbd> to exit |
 | Undo / redo | <kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd> |
 
 <kbd>Esc</kbd> closes the screenshot without saving. If there are edits already, press <kbd>Esc</kbd> twice (a hint appears after the first press), so a stray keypress doesn't throw your work away. While the mouse button is held, <kbd>Esc</kbd> cancels only the shape being drawn.

@@ -30,6 +30,8 @@ public sealed class SelectionSurface : FrameworkElement
     {
         DashStyle = DashStyles.Dash,
     });
+    private static readonly Brush HandleBrush = Brand.Solid(Brand.Cream);
+    private static readonly Pen HandlePen = Frozen(new Pen(Brand.Solid(Brand.Coal), 0.6));
 
     /// <summary>Сила вспышки готового выделения: 1 — только что выделили, 0 — обычный вид.</summary>
     public static readonly DependencyProperty PulseProperty = DependencyProperty.Register(
@@ -115,9 +117,14 @@ public sealed class SelectionSurface : FrameworkElement
                 DrawCloseHint(dc, w);
 
             // Размер подписываем только на мониторе с левым верхним углом выделения; в режиме правки он не нужен.
-            if (_session.State != SelectionState.Editing
+            if ((_session.State != SelectionState.Editing || _session.IsAdjustingFrame)
                 && Monitors.FromPoint(_session.Snapshot.Monitors, sel.X, sel.Y) == _monitor)
                 DrawSizeLabel(dc, local, sel);
+
+            bool showHandles = _session.IsAdjustingFrame
+                || _session.State is SelectionState.Selected or SelectionState.Moving or SelectionState.Resizing;
+            if (showHandles)
+                DrawFrameHandles(dc, FrameBounds(sel, local, AccentPen.Thickness / 2 + 2 * Pulse));
         }
         else
         {
@@ -153,18 +160,23 @@ public sealed class SelectionSurface : FrameworkElement
         var pen = pulse > 0.001
             ? new Pen(FrameBrush(local), AccentPen.Thickness + 4 * pulse)
             : AccentPen;
-        double half = pen.Thickness / 2;
+        var frame = FrameBounds(sel, local, pen.Thickness / 2);
 
+        if (pulse > 0.001)
+            dc.DrawRectangle(Brand.Solid(Brand.Cream, (byte)Math.Round(0x52 * pulse)), null, local);
+        if (frame.Width > 0 && frame.Height > 0)
+            dc.DrawRectangle(null, pen, frame);
+    }
+
+    /// <summary>Линия рамки в DIP: снаружи выделения, а у края экрана — внутри.</summary>
+    private Rect FrameBounds(PxRect sel, Rect local, double half)
+    {
         int midX = sel.X + sel.Width / 2, midY = sel.Y + sel.Height / 2;
         double left = OnScreen(sel.X - 1, midY) ? local.Left - half : local.Left + half;
         double right = OnScreen(sel.Right, midY) ? local.Right + half : local.Right - half;
         double top = OnScreen(midX, sel.Y - 1) ? local.Top - half : local.Top + half;
         double bottom = OnScreen(midX, sel.Bottom) ? local.Bottom + half : local.Bottom - half;
-
-        if (pulse > 0.001)
-            dc.DrawRectangle(Brand.Solid(Brand.Cream, (byte)Math.Round(0x52 * pulse)), null, local);
-        if (right > left && bottom > top)
-            dc.DrawRectangle(null, pen, new Rect(left, top, right - left, bottom - top));
+        return new Rect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
 
     private bool OnScreen(int x, int y)
@@ -200,6 +212,26 @@ public sealed class SelectionSurface : FrameworkElement
             a.Render(dc);
         dc.Pop();
         dc.Pop();
+    }
+
+    /// <summary>Восемь ручек изменения размера: маленькие квадраты ровно на линии рамки.</summary>
+    private static void DrawFrameHandles(DrawingContext dc, Rect frame)
+    {
+        const double size = 5, half = size / 2;
+        double midX = frame.Left + frame.Width / 2, midY = frame.Top + frame.Height / 2;
+        var points = new[]
+        {
+            new Point(frame.Left, frame.Top),
+            new Point(midX, frame.Top),
+            new Point(frame.Right, frame.Top),
+            new Point(frame.Right, midY),
+            new Point(frame.Right, frame.Bottom),
+            new Point(midX, frame.Bottom),
+            new Point(frame.Left, frame.Bottom),
+            new Point(frame.Left, midY),
+        };
+        foreach (var p in points)
+            dc.DrawRectangle(HandleBrush, HandlePen, new Rect(p.X - half, p.Y - half, size, size));
     }
 
     private void DrawSizeLabel(DrawingContext dc, Rect local, PxRect sel)

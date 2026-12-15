@@ -90,7 +90,7 @@ public sealed class OverlayWindow : Window
         // Колесо мыши в режиме правки меняет толщину (или размер набираемого текста).
         MouseWheel += (_, e) =>
         {
-            if (_session.State != SelectionState.Editing || e.Delta == 0)
+            if (_session.State != SelectionState.Editing || e.Delta == 0 || _session.IsAdjustingFrame)
                 return;
             e.Handled = true;
             StepSize(Math.Sign(e.Delta));
@@ -103,8 +103,9 @@ public sealed class OverlayWindow : Window
         LostMouseCapture += (_, _) =>
         {
             // Захват мыши отобрали (Alt+Tab, Win) — завершаем перетаскивание, а не «залипаем» в нём.
-            if (_session.State is SelectionState.Dragging or SelectionState.Moving
-                || _session.Editor is { IsDrawing: true })
+            if (_session.State is SelectionState.Dragging or SelectionState.Moving or SelectionState.Resizing
+                || _session.Editor is { IsDrawing: true }
+                || _session.IsAdjustingFrame)
                 _session.OnMouseUp();
         };
         MouseRightButtonUp += (_, e) =>
@@ -207,6 +208,14 @@ public sealed class OverlayWindow : Window
         bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0 && (Keyboard.Modifiers & ModifierKeys.Alt) == 0;
         bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
 
+        // Режим рамки: Esc возвращает к рисованию, не закрывая снимок.
+        if (e.Key == Key.Escape && _session.IsAdjustingFrame)
+        {
+            _session.CancelFrameAdjust();
+            e.Handled = true;
+            return;
+        }
+
         // Пипетка: Esc выключает её, не закрывая снимок.
         if (e.Key == Key.Escape && _session.IsPickingColor)
         {
@@ -305,6 +314,7 @@ public sealed class OverlayWindow : Window
             case BarCommand.Copy: _session.Complete(CaptureAction.Copy); break;
             case BarCommand.Save: _session.Complete(CaptureAction.Save); break;
             case BarCommand.Edit: _session.StartEditing(); break;
+            case BarCommand.Frame: _session.ToggleFrameAdjust(); break;
             case BarCommand.Undo: _session.Edit(ed => ed.Undo()); break;
             case BarCommand.Redo: _session.Edit(ed => ed.Redo()); break;
             default: _session.Cancel(); break;
@@ -339,9 +349,40 @@ public sealed class OverlayWindow : Window
             return;
         }
 
+        if (_session.IsAdjustingFrame)
+        {
+            var (fx, fy) = _session.Cursor;
+            int handle = _session.FrameHandleAt(fx, fy);
+            var frameCursor = Cursors.Cross;
+            if (handle >= 0)
+                frameCursor = ResizeCursor(handle);
+            else if (!_bar.IsMouseOver && _session.Selection is { } selection && selection.Contains(fx, fy))
+                frameCursor = Cursors.SizeAll;
+            if (Cursor != frameCursor)
+                Cursor = frameCursor;
+            _brushRing.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         var editor = _session.State == SelectionState.Editing ? _session.Editor : null;
         var (cx, cy) = _session.Cursor;
         var point = new Point(cx, cy);
+
+        // У готового выделения те же восемь ручек: курсор над ними — изменение размера.
+        if ((_session.State is SelectionState.Selected or SelectionState.Resizing) && !_bar.IsMouseOver)
+        {
+            int handle = _session.State == SelectionState.Resizing
+                ? _session.FrameHandle
+                : _session.FrameHandleAt(cx, cy);
+            if (handle >= 0)
+            {
+                var resizeCursor = ResizeCursor(handle);
+                if (Cursor != resizeCursor)
+                    Cursor = resizeCursor;
+                _brushRing.Visibility = Visibility.Collapsed;
+                return;
+            }
+        }
 
         bool overFrame = _session.State == SelectionState.Moving
             || (_session.State == SelectionState.Selected && _session.Selection is { } frame && frame.Contains(cx, cy));
@@ -384,6 +425,14 @@ public sealed class OverlayWindow : Window
         _brushRing.Visibility = Visibility.Visible;
     }
 
+    private static Cursor ResizeCursor(int handle) => handle switch
+    {
+        0 or 4 => Cursors.SizeNWSE,
+        2 or 6 => Cursors.SizeNESW,
+        1 or 5 => Cursors.SizeNS,
+        _ => Cursors.SizeWE,
+    };
+
     /// <summary>Круг кисти: светлая линия на тёмной подложке, видна на любом фоне.</summary>
     private static Grid CreateBrushRing()
     {
@@ -417,7 +466,8 @@ public sealed class OverlayWindow : Window
 
     private void UpdateActionBar()
     {
-        if (_session.State is not (SelectionState.Selected or SelectionState.Editing) || _session.Selection is not { } sel)
+        if (_session.State is not (SelectionState.Selected or SelectionState.Resizing or SelectionState.Editing)
+            || _session.Selection is not { } sel)
         {
             _bar.Visibility = Visibility.Collapsed;
             return;
@@ -430,7 +480,7 @@ public sealed class OverlayWindow : Window
             return;
         }
 
-        _bar.Update(_session.Editor, _session.IsPickingColor);
+        _bar.Update(_session.Editor, _session.IsPickingColor, _session.IsAdjustingFrame);
         _bar.Visibility = Visibility.Visible;
         // Полный проход раскладки, а не Measure панели: после перестройки ряда кнопок
         // Measure мог вернуть старый размер (например, узкой панели «Правка · Копировать»),

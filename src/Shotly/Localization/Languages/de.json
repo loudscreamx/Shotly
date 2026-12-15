@@ -100,6 +100,8 @@
   "Color": "Farbe",
   "Eyedropper": "Pipette: eine Farbe vom Bildschirm aufnehmen",
   "EyedropperActive": "Pipette: auf den Bildschirm klicken, um eine Farbe aufzunehmen und HEX zu kopieren (Esc zum Abbrechen)",
+  "BarFrameTip": "Bereich verschieben und Größe ändern: innen oder an den Griffen ziehen (Esc zum Beenden)",
+  "BarFrameOn": "Rahmenmodus aktiv: ziehen oder an den Griffen ziehen (Esc zurück zum Zeichnen)",
 
   "ToastClose": "Schließen",
   "HotkeyBoxTip": "Drücken Sie eine neue Tastenkombination. Rücktaste löscht sie.",

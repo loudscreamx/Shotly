@@ -100,6 +100,8 @@
   "Color": "Kolor",
   "Eyedropper": "Pipeta: pobierz kolor z ekranu",
   "EyedropperActive": "Pipeta: kliknij ekran, aby pobrać kolor i skopiować HEX (Esc — anuluj)",
+  "BarFrameTip": "Przesuń i zmień rozmiar obszaru: przeciągnij wewnątrz lub za uchwyty (Esc, aby wyjść)",
+  "BarFrameOn": "Tryb ramki włączony: przeciągnij lub użyj uchwytów (Esc, aby wrócić do rysowania)",
 
   "ToastClose": "Zamknij",
   "HotkeyBoxTip": "Naciśnij nową kombinację klawiszy. Backspace czyści.",
